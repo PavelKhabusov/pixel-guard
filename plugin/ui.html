@@ -1,8 +1,13 @@
 <style>
+  html { scrollbar-width: thin; scrollbar-color: #3a3f45 transparent; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #3a3f45; border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #4a5058; }
+  ::-webkit-scrollbar-button { display: none; }
   * { box-sizing: border-box; }
   body { font: 13px/1.45 Inter, system-ui, sans-serif; margin: 0; padding: 14px;
          color: #dcdfe3; background: #17191c; }
-
 
   button { width: 100%; padding: 9px; border: 0; border-radius: 7px;
            background: #8b939c; color: #15171a; font-weight: 600; font-size: 12px; cursor: pointer; }
@@ -10,7 +15,7 @@
   button:disabled { opacity: .4; cursor: default; }
 
   .live { display: flex; align-items: center; gap: 6px; margin: 0 0 10px;
-          padding: 9px 10px; background: #1f2226; border-radius: 7px; font-size: 12px; cursor: pointer; }
+          padding: 9px 10px; background: #1f2226; border-radius: 7px; font-size: 12px; line-height: 22px; cursor: pointer; }
   .live input { position: absolute; opacity: 0; pointer-events: none; }
   .sw { position: relative; width: 30px; height: 17px; flex: none; border-radius: 9px;
         background: #33383e; transition: background .15s; }
@@ -22,11 +27,14 @@
   .live input:checked + .sw.live-err { background: #5a3f3f; }
   .live input:checked + .sw.live-err::after { background: #e8a0a0; }
 
-  .live small { margin-left: auto; color: #71767d; font-size: 10px; text-align: right;
+  .live small { margin-left: auto; color: #71767d; font-size: 10px; line-height: 22px; text-align: right;
                 overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60%; }
 
-  details { margin-top: 10px; }
-  summary { font-size: 11px; color: #71767d; cursor: pointer; }
+  #settings { margin: 0 0 10px; padding: 2px 9px 9px; background: #1f2226; border-radius: 7px; }
+  #settings[hidden] { display: none; }
+  button.gear { width: 22px; height: 22px; flex: none; padding: 0; display: grid; place-items: center;
+                background: none; color: #71767d; border-radius: 5px; }
+  button.gear:hover, button.gear.on { color: #dcdfe3; background: #33383e; }
   .row { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 11px; color: #a8aeb6; }
   .row select, .row input[type=number] {
     background: #1f2226; color: #dcdfe3; border: 1px solid #33383e;
@@ -36,6 +44,18 @@
   .chk { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 11px;
          color: #a8aeb6; cursor: pointer; }
 
+  .nav[hidden] { display: none; }
+  .live { white-space: nowrap; }
+  .nav { display: flex; gap: 6px; margin-bottom: 10px; }
+  .nav select { flex: 1; min-width: 0; appearance: none; -webkit-appearance: none;
+                background: #1f2226 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%2371767d'/%3E%3C/svg%3E") no-repeat right 8px center;
+                color: #dcdfe3; border: 1px solid #33383e; border-radius: 5px;
+                padding: 6px 22px 6px 8px; font-size: 11px; outline: none; cursor: pointer; }
+  .nav select:focus { border-color: #4a5058; }
+  .nav select:disabled { opacity: .5; cursor: default; }
+  .nav option, .nav optgroup { background: #1f2226; color: #dcdfe3; }
+  .nav optgroup { color: #71767d; font-style: normal; }
+  #nav-page { flex: 0 1 38%; }
   .sel[hidden] { display: none; }
   .sel { display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
          padding: 7px 9px; background: #1f2226; border-radius: 7px; }
@@ -67,7 +87,26 @@
 
 <label class="live"><input id="live" type="checkbox" checked><span class="sw" id="bus-dot"></span>
   Live mode
-  <small id="bus-state">off</small></label>
+  <small id="bus-state">off</small>
+  <button class="gear" id="gear" title="Connection settings"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></label>
+
+<div id="settings" hidden>
+  <div class="row">
+    <select id="mode">
+      <option value="auto">auto</option>
+      <option value="https">HTTPS (Figma in browser)</option>
+      <option value="http">HTTP (Figma Desktop)</option>
+      <option value="download">download file only</option>
+    </select>
+    <input id="port" type="number" value="8971">
+  </div>
+  <label class="chk"><input id="png" type="checkbox"> export PNG (heavier)</label>
+</div>
+
+<div class="nav" id="nav-wrap" hidden>
+  <select id="nav-page"><option value="">page…</option></select>
+  <select id="nav"><option value="">block…</option></select>
+</div>
 
 <div class="sel" id="sel" hidden>
   <span class="sel-id" id="sel-id"></span>
@@ -81,19 +120,6 @@
   <button id="save" class="alt" disabled>JSON</button>
 </div>
 
-<details>
-  <summary>connection settings</summary>
-  <div class="row">
-    <select id="mode">
-      <option value="auto">auto</option>
-      <option value="https">HTTPS (Figma in browser)</option>
-      <option value="http">HTTP (Figma Desktop)</option>
-      <option value="download">download file only</option>
-    </select>
-    <input id="port" type="number" value="8971">
-  </div>
-  <label class="chk"><input id="png" type="checkbox"> export PNG (heavier)</label>
-</details>
 
 <div id="prog" hidden>
   <div class="prog-top"><b id="prog-stage"></b><span id="prog-n"></span></div>
@@ -181,6 +207,7 @@
       busRetry = 0;
       lastBeat = Date.now();
       busStatus(`connected · ${base}`);
+      navLoad();
       log(`Live mode: connected to ${base}`);
     });
     bus.addEventListener('peers', (e) => {
@@ -207,6 +234,7 @@
 
     // EventSource inside the plugin iframe can drop silently, so we reconnect ourselves
     bus.onerror = () => {
+      el('nav-wrap').hidden = true;
       if (!el('live').checked) return;
       busRetry++;
       const wait = Math.min(15000, 1000 * busRetry);
@@ -221,6 +249,7 @@
     clearInterval(watchdog);
     if (!on) {
       if (bus) { bus.close(); bus = null; }
+      navLoad();
       busStatus('Live mode off');
       log('Live mode off');
       return;
@@ -256,9 +285,19 @@
       ta.value = text;
       ta.style.cssText = 'position:fixed;opacity:0';
       document.body.appendChild(ta);
+      ta.focus();
       ta.select();
-      document.execCommand('copy');
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (_) {}
       ta.remove();
+      if (!ok) {
+        try { await navigator.clipboard.writeText(text); ok = true; } catch (_) {}
+      }
+      if (!ok) {
+        getSelection().selectAllChildren(el('sel-id'));
+        log('Clipboard blocked — id selected, press Ctrl+C', true);
+        return;
+      }
       const was = btn.textContent;
       btn.textContent = 'copied';
       btn.classList.add('done');
@@ -268,7 +307,58 @@
     }
   };
 
+  let navPages = [];
+  const navLoad = async () => {
+    try {
+      navPages = await (await fetch(`${busBase()}/pages`)).json();
+    } catch (_) { el('nav-wrap').hidden = true; return; }
+    el('nav-wrap').hidden = false;
+    const sel = el('nav-page');
+    const keep = sel.value;
+    sel.textContent = '';
+    sel.add(new Option('page…', ''));
+    for (const p of navPages) sel.add(new Option(p.title || p.key, p.key));
+    sel.value = keep;
+  };
+  el('nav-page').onfocus = navLoad;
+  el('nav-page').onchange = async (e) => {
+    const page = navPages.find((p) => p.key === e.target.value);
+    el('nav').textContent = '';
+    el('nav').add(new Option('block…', ''));
+    if (!page) return;
+    try {
+      const map = await (await fetch(`${busBase()}/map?page=${encodeURIComponent(page.key)}`)).json();
+      const ids = Object.keys(map).filter((k) => /^I?\d+:\d+/.test(k));
+      const frames = Object.values(page.frames || {});
+      parent.postMessage({ pluginMessage: { type: 'nav-blocks', ids, frames } }, '*');
+    } catch (err) { log(`Map: server unavailable (${err})`, true); }
+  };
+  el('nav').onchange = (e) => {
+    if (!e.target.value) return;
+    parent.postMessage({ pluginMessage: { type: 'nav-go', id: e.target.value } }, '*');
+  };
+  const fillNav = (groups) => {
+    const sel = el('nav');
+    sel.textContent = '';
+    sel.add(new Option(groups.length ? 'block…' : 'no blocks in map', ''));
+    for (const g of groups) {
+      const og = document.createElement('optgroup');
+      og.label = g.name;
+      og.appendChild(new Option(`${g.name} — frame`, g.id));
+      for (const it of g.items) og.appendChild(new Option(it.name, it.id));
+      sel.appendChild(og);
+    }
+  };
+  navLoad();
+
   el('cp-id').onclick = (e) => selNode && copy(e.target, selNode.figmaId);
+
+  el('gear').onclick = (e) => {
+    e.preventDefault();
+    const box = el('settings');
+    box.hidden = !box.hidden;
+    el('gear').classList.toggle('on', !box.hidden);
+  };
 
   el('live').onchange = (e) => setLive(e.target.checked);
   // Live mode is on by default, so connect to the server right away
@@ -277,6 +367,7 @@
   onmessage = async (e) => {
     const msg = e.data.pluginMessage;
     if (!msg) return;
+    if (msg.type === 'nav-blocks') { fillNav(msg.groups); return; }
     if (msg.type === 'selection') {
       showSelection(msg.node);
       if (!el('live').checked) return;

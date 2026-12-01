@@ -286,7 +286,7 @@ function nodePath(node: BaseNode): string {
   return parts.join('/');
 }
 
-figma.on('selectionchange', () => {
+const sendSelection = () => {
   const n = figma.currentPage.selection[0];
   if (!n) return;
   const box = 'absoluteBoundingBox' in n ? n.absoluteBoundingBox : null;
@@ -296,7 +296,9 @@ figma.on('selectionchange', () => {
     type: 'selection',
     node: { ...light, figmaId: n.id, path: nodePath(n) },
   });
-});
+};
+figma.on('selectionchange', sendSelection);
+sendSelection();
 
 function mainKey(node: SceneNode): string | null {
   if (node.type === 'INSTANCE') {
@@ -560,7 +562,52 @@ async function renderNode(id: string, format: string, scale: number, source = fa
   };
 }
 
+async function navBlocks(ids: string[], frames: string[]) {
+  const set = new Set(ids);
+  const groups = new Map<string, { id: string; name: string; items: any[] }>();
+  for (const fid of frames) {
+    const f = await figma.getNodeByIdAsync(fid);
+    if (f) groups.set(f.id, { id: f.id, name: f.name, items: [] });
+  }
+  for (const id of ids) {
+    const n = await figma.getNodeByIdAsync(id);
+    if (!n || groups.has(n.id)) continue;
+    let top: BaseNode | null = null;
+    let nested = false;
+    for (let cur = n.parent; cur && cur.type !== 'PAGE'; cur = cur.parent) {
+      if (groups.has(cur.id)) { top = cur; break; }
+      if (set.has(cur.id)) nested = true;
+      if (!cur.parent || cur.parent.type === 'PAGE') top = cur;
+    }
+    if (nested || !top) continue;
+    if (!groups.has(top.id)) groups.set(top.id, { id: top.id, name: top.name, items: [] });
+    const box = 'absoluteBoundingBox' in n ? n.absoluteBoundingBox : null;
+    groups.get(top.id)!.items.push({ id: n.id, name: n.name, y: box ? box.y : 0 });
+  }
+  for (const g of groups.values()) g.items.sort((x, y) => x.y - y.y);
+  return [...groups.values()];
+}
+
 figma.ui.onmessage = async (msg: any) => {
+  if (msg.type === 'nav-blocks') {
+    try {
+      figma.ui.postMessage({ type: 'nav-blocks', groups: await navBlocks(msg.ids, msg.frames) });
+    } catch (e: any) {
+      figma.ui.postMessage({ type: 'error', text: e.message });
+    }
+    return;
+  }
+  if (msg.type === 'nav-go') {
+    const node = await figma.getNodeByIdAsync(msg.id);
+    if (!node) return;
+    if (node.type === 'PAGE') { await figma.setCurrentPageAsync(node); return; }
+    let page: BaseNode | null = node;
+    while (page && page.type !== 'PAGE') page = page.parent;
+    if (page && page.id !== figma.currentPage.id) await figma.setCurrentPageAsync(page as PageNode);
+    figma.currentPage.selection = [node as SceneNode];
+    figma.viewport.scrollAndZoomIntoView([node as SceneNode]);
+    return;
+  }
   if (msg.type === 'render-request') {
     renderChain = renderChain.then(async () => {
       try {
