@@ -13,6 +13,7 @@ import { resolveNode, formatTree, describeNode, searchNodes, lineHeightPx, lette
 import { measure, probe, shot, closeBrowser, killBrowserNow } from './lib/measure.mjs';
 import { killOrphanBrowsers, installShutdown } from './lib/lifecycle.mjs';
 import { compareNode } from './lib/compare.mjs';
+import { withFigmaAwake } from './lib/figma-wake.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const BASE = process.env.PG_BASE || 'http://localhost:8971';
@@ -191,7 +192,12 @@ const TOOLS = [
 ];
 
 async function callTool(name, args = {}) {
-  if (name === 'figma_render_node') {
+  if (name === 'figma_render_node') return withFigmaAwake(() => renderTool(args));
+  return callTool2(name, args);
+}
+
+async function renderTool(args) {
+  {
     const format = (args.format ?? 'PNG').toUpperCase();
     const mk = (id) => `/render?id=${encodeURIComponent(id)}&format=${format}&scale=${args.scale ?? 2}`
       + `&bg=${encodeURIComponent(args.bg ?? '#ffffff')}&timeout=${Math.min(300, Math.max(5, Number(args.timeout ?? 180)))}`
@@ -235,7 +241,9 @@ async function callTool(name, args = {}) {
       ],
     };
   }
+}
 
+async function callTool2(name, args = {}) {
   if (name === 'figma_find_nodes') {
     if (args.text || args.in_snapshots) {
       const rows = searchNodes(ROOT, { text: args.text, name: args.query, frame: args.frame, limit: args.limit ?? 40 });
